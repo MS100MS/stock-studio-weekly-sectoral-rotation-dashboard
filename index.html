@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>SectorFlow Pro | Admin + Real-time Updates</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background 0.2s, color 0.2s, border 0.2s;
+        }
+
+        body.dark {
+            --bg-body: #0f1115;
+            --bg-card: #1e1f2a;
+            --bg-card-light: #2a2c3a;
+            --bg-form: #1e1f2a;
+            --text-primary: #fef9c3;
+            --text-secondary: #ffedb5;
+            --accent-glow: #facc15;
+            --border-dim: #facc1540;
+            --inflow-color: #facc15;
+            --outflow-color: #ff8c42;
+            --grid-color: rgba(250,204,21,0.2);
+            --btn-primary: #facc15;
+            --btn-primary-text: #121212;
+            --btn-secondary: #2a2c3a;
+        }
+
+        body.light {
+            --bg-body: #e9f2f5;
+            --bg-card: #ffffffdd;
+            --bg-card-light: #f8fbfd;
+            --bg-form: #ffffff;
+            --text-primary: #1a3f2c;
+            --text-secondary: #2e6b3e;
+            --accent-glow: #2c7a4d;
+            --border-dim: #3b9b6e60;
+            --inflow-color: #2d6a4f;
+            --outflow-color: #1e6091;
+            --grid-color: #2c7a4d40;
+            --btn-primary: #2c7a4d;
+            --btn-primary-text: white;
+            --btn-secondary: #d1d5db;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: var(--bg-body);
+            color: var(--text-primary);
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border-dim);
+        }
+
+        .title-section h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--accent-glow), var(--inflow-color));
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .title-section p {
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+            opacity: 0.8;
+        }
+
+        .theme-toggle {
+            display: flex;
+            gap: 0.75rem;
+            background: var(--bg-card);
+            padding: 0.3rem;
+            border-radius: 60px;
+        }
+
+        .theme-btn {
+            background: transparent;
+            border: none;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .theme-btn.active {
+            background: var(--accent-glow);
+            color: #121212;
+        }
+
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(2px);
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 1.8rem;
+            border: 1px solid var(--border-dim);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .charts-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.8rem;
+            margin-top: 1rem;
+        }
+
+        .chart-box {
+            flex: 1;
+            min-width: 280px;
+            background: var(--bg-card-light);
+            border-radius: 1.2rem;
+            padding: 1rem;
+        }
+
+        .chart-box h3 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--accent-glow);
+            padding-left: 0.75rem;
+        }
+
+        canvas {
+            max-height: 380px;
+            width: 100%;
+        }
+
+        .footnote {
+            font-size: 0.75rem;
+            text-align: center;
+            margin-top: 0.75rem;
+            opacity: 0.7;
+        }
+
+        .admin-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: flex-end;
+            margin-bottom: 1rem;
+            background: var(--bg-card-light);
+            padding: 1rem;
+            border-radius: 1.2rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            flex: 1;
+            min-width: 110px;
+        }
+
+        .form-group label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            opacity: 0.7;
+        }
+
+        input, select {
+            background: var(--bg-form);
+            border: 1px solid var(--border-dim);
+            padding: 0.5rem 0.75rem;
+            border-radius: 1rem;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        button {
+            background: var(--btn-primary);
+            border: none;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--btn-primary-text);
+            transition: 0.2s;
+        }
+
+        .btn-secondary {
+            background: var(--btn-secondary);
+            color: var(--text-primary);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .data-start-badge {
+            background: var(--accent-glow);
+            color: #121212;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.7rem;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .metric-table {
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+
+        th, td {
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-dim);
+        }
+
+        th {
+            background: var(--bg-card);
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 2rem;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .inflow-badge { background: var(--inflow-color); color: #121212; }
+        .outflow-badge { background: var(--outflow-color); color: white; }
+        .neutral-badge { background: #6b7280; color: white; }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 780px) {
+            body { padding: 1rem; }
+            .admin-form { flex-direction: column; }
+        }
+    </style>
+</head>
+<body class="dark">
+<div class="container">
+    <div class="header">
+        <div class="title-section">
+            <h1>⟳ SectorFlow Pro</h1>
+            <p>Rank Momentum → Capital Flow | Data starts from <span class="data-start-badge">April 30, 2026</span> | Weekly updates via Admin Panel</p>
+        </div>
+        <div class="theme-toggle">
+            <button id="darkThemeBtn" class="theme-btn active">🌙 Dark · Yellow</button>
+            <button id="lightThemeBtn" class="theme-btn">☀️ Light · Ocean/Olive</button>
+        </div>
+    </div>
+
+    <!-- Flow charts: Outflow / Inflow based on Rank Momentum -->
+    <div class="card">
+        <h2>📈 Capital Flow Direction (Rank Momentum)</h2>
+        <div class="charts-row">
+            <div class="chart-box">
+                <h3>⬇️ OUTFLOW · Sectors losing momentum</h3>
+                <canvas id="outflowChart" width="400" height="280"></canvas>
+                <p class="footnote">Negative Rank Momentum = capital exiting</p>
+            </div>
+            <div class="chart-box">
+                <h3>⬆️ INFLOW · Sectors gaining momentum</h3>
+                <canvas id="inflowChart" width="400" height="280"></canvas>
+                <p class="footnote">Positive Rank Momentum = capital entering</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel: Add new weekly data -->
+    <div class="card">
+        <h3>🛠️ Admin Panel – Add Weekly Sector Data</h3>
+        <div class="admin-form">
+            <div class="form-group">
+                <label>Sector</label>
+                <input type="text" id="newSector" placeholder="e.g., Renewable Energy" class="admin-input">
+            </div>
+            <div class="form-group">
+                <label>5D Avg Rank</label>
+                <input type="number" id="newAvgRank" step="0.01" placeholder="1.0" class="admin-input">
+            </div>
+            <div class="form-group">
+                <label>Rank Momentum</label>
+                <input type="number" id="newMomentum" step="1" placeholder="+5 or -3" class="admin-input">
+            </div>
+            <div class="form-group">
+                <label>ILS (Institutional Score)</label>
+                <input type="number" id="newIls" step="0.1" placeholder="250.0" class="admin-input">
+            </div>
+            <div class="form-group">
+                <label>LPS</label>
+                <input type="number" id="newLps" step="1" placeholder="20" class="admin-input">
+            </div>
+            <div class="form-group">
+                <label>SRAS</label>
+                <input type="number" id="NewSras" step="1" placeholder="10" class="admin-input">
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button id="addDataBtn">➕ Add Entry (real‑time)</button>
+            </div>
+        </div>
+        <div class="action-buttons">
+            <button id="resetDataBtn" class="btn-secondary">⟳ Reset to Original Dataset (Apr 30)</button>
+            <span style="font-size:0.7rem; margin-left:auto;">* New rows appear instantly in charts & table</span>
+        </div>
+        <p class="footnote" style="margin-top: 0.5rem;">⏱️ Every week, add new sector observations. FlowText is auto-generated from momentum.</p>
+    </div>
+
+    <!-- Full data table with sorting -->
+    <div class="card">
+        <h3>📊 Sector Metrics Snapshot (click column to sort)</h3>
+        <div class="metric-table">
+            <table id="sectorTable">
+                <thead id="tableHead">
+                    <tr>
+                        <th data-col="sector">Sector</th>
+                        <th data-col="avgRank">5D Avg Rank</th>
+                        <th data-col="momentum">Rank Momentum</th>
+                        <th data-col="ils">ILS</th>
+                        <th data-col="lps">LPS</th>
+                        <th data-col="sras">SRAS</th>
+                        <th data-col="flowText">Flow</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+        <p class="footnote">ILS = Institutional Leadership Score | LPS = Leadership Persistence | SRAS = Sector Rotation Acceleration</p>
+    </div>
+</div>
+
+<script>
+    // ---------- INITIAL DATASET (April 30, 2026 baseline) ----------
+    const INITIAL_DATA = [
+        { sector: "Abrasives", avgRank: 1, momentum: 0, ils: 285, lps: 60, sras: 25, flowText: "Neutral" },
+        { sector: "Agriculture", avgRank: 8, momentum: -3, ils: 239.4, lps: 20, sras: 0, flowText: "Outflow -3" },
+        { sector: "Alcohol", avgRank: 11.5, momentum: 4, ils: 273, lps: 20, sras: 20, flowText: "Inflow +4" },
+        { sector: "Automobile & Ancillaries", avgRank: 10.6, momentum: 3, ils: 268.3, lps: 20, sras: 10, flowText: "Inflow +3" },
+        { sector: "Aviation", avgRank: 15, momentum: 0, ils: 252.3, lps: 10, sras: 0, flowText: "Neutral" },
+        { sector: "Banking", avgRank: 14, momentum: 5, ils: 277.5, lps: 25, sras: 20, flowText: "Inflow +5" },
+        { sector: "Capital Goods", avgRank: 9.25, momentum: -16, ils: 173.8, lps: 20, sras: 0, flowText: "Outflow -16" },
+        { sector: "Chemicals", avgRank: 9.5, momentum: -9, ils: 208.7, lps: 20, sras: 0, flowText: "Outflow -9" },
+        { sector: "Consumer Durables", avgRank: 10.67, momentum: -3, ils: 238.3, lps: 0, sras: 0, flowText: "Outflow -3" },
+        { sector: "Crude Oil", avgRank: 12, momentum: -5, ils: 227.9, lps: 0, sras: 0, flowText: "Outflow -5" },
+        { sector: "Diamond & Jewellery", avgRank: 8.5, momentum: 3, ils: 269.1, lps: 40, sras: 10, flowText: "Inflow +3" },
+        { sector: "Diversified", avgRank: 11, momentum: 0, ils: 253.2, lps: 10, sras: 0, flowText: "Neutral" },
+        { sector: "Electricals", avgRank: 3.8, momentum: -3, ils: 244.2, lps: 40, sras: 15, flowText: "Outflow -3" },
+        { sector: "Fast Moving Consumer Goods", avgRank: 6.67, momentum: -2, ils: 245.3, lps: 30, sras: 10, flowText: "Outflow -2" },
+        { sector: "Ferro Manganese", avgRank: 2, momentum: 0, ils: 267.5, lps: 55, sras: 15, flowText: "Neutral" },
+        { sector: "Finance", avgRank: 8.25, momentum: -5, ils: 229.2, lps: 20, sras: 0, flowText: "Outflow -5" },
+        { sector: "Gas Transmission", avgRank: 12.5, momentum: 5, ils: 277.8, lps: 25, sras: 20, flowText: "Inflow +5" },
+        { sector: "Healthcare", avgRank: 4.5, momentum: 3, ils: 272.8, lps: 60, sras: 35, flowText: "Inflow +3" },
+        { sector: "Hospitality", avgRank: 13.5, momentum: 3, ils: 267.6, lps: 20, sras: 10, flowText: "Inflow +3" },
+        { sector: "Industrials Gases & Fuels", avgRank: 7, momentum: -4, ils: 235, lps: 20, sras: 10, flowText: "Outflow -4" },
+        { sector: "Information Technology", avgRank: 16, momentum: 0, ils: 252.2, lps: 10, sras: 0, flowText: "Neutral" },
+        { sector: "Infrastructure", avgRank: 4, momentum: 8, ils: 298.8, lps: 75, sras: 50, flowText: "Inflow +8" },
+        { sector: "Iron & Steel", avgRank: 13.5, momentum: -5, ils: 227.6, lps: 0, sras: 0, flowText: "Outflow -5" },
+        { sector: "Logistics", avgRank: 7.5, momentum: -12, ils: 194.7, lps: 20, sras: 10, flowText: "Outflow -12" },
+        { sector: "Media & Entertainment", avgRank: 13, momentum: 0, ils: 252.7, lps: 10, sras: 0, flowText: "Neutral" },
+        { sector: "Mining", avgRank: 12.5, momentum: 3, ils: 267.8, lps: 20, sras: 10, flowText: "Inflow +3" },
+        { sector: "Miscellaneous", avgRank: 1, momentum: 2, ils: 295, lps: 75, sras: 40, flowText: "Inflow +2" },
+        { sector: "Other", avgRank: 11.33, momentum: 12, ils: 313.1, lps: 35, sras: 45, flowText: "Inflow +12" },
+        { sector: "Paper", avgRank: 12.33, momentum: -4, ils: 232.8, lps: 0, sras: 0, flowText: "Outflow -4" },
+        { sector: "Plastic Products", avgRank: 12, momentum: 8, ils: 292.9, lps: 35, sras: 35, flowText: "Inflow +8" },
+        { sector: "Power", avgRank: 10, momentum: 0, ils: 253.5, lps: 20, sras: 0, flowText: "Neutral" },
+        { sector: "Ratings", avgRank: 9.5, momentum: -1, ils: 248.7, lps: 20, sras: 0, flowText: "Outflow -1" },
+        { sector: "Realty", avgRank: 3.75, momentum: 7, ils: 294.3, lps: 75, sras: 50, flowText: "Inflow +7" },
+        { sector: "Retailing", avgRank: 12, momentum: -10, ils: 202.9, lps: 0, sras: 0, flowText: "Outflow -10" },
+        { sector: "Ship Building", avgRank: 8, momentum: -10, ils: 204.4, lps: 20, sras: 0, flowText: "Outflow -10" },
+        { sector: "Telecom", avgRank: 14, momentum: -6, ils: 222.5, lps: 0, sras: 0, flowText: "Outflow -6" },
+        { sector: "Textile", avgRank: 7, momentum: 6, ils: 285, lps: 50, sras: 40, flowText: "Inflow +6" },
+        { sector: "Trading", avgRank: 8, momentum: 3, ils: 269.4, lps: 40, sras: 10, flowText: "Inflow +3" }
+    ];
+
+    // Helper: generate flowText from momentum
+    function generateFlowText(momentum) {
+        if (momentum > 0) return `Inflow +${momentum}`;
+        if (momentum < 0) return `Outflow ${momentum}`;
+        return "Neutral";
+    }
+
+    // Global dataset (load from localStorage or init)
+    let sectorDataset = [];
+
+    function loadDataset() {
+        const stored = localStorage.getItem('sectorFlowData');
+        if (stored) {
+            sectorDataset = JSON.parse(stored);
+        } else {
+            sectorDataset = JSON.parse(JSON.stringify(INITIAL_DATA));
+        }
+    }
+
+    function saveDataset() {
+        localStorage.setItem('sectorFlowData', JSON.stringify(sectorDataset));
+    }
+
+    function resetToInitial() {
+        sectorDataset = JSON.parse(JSON.stringify(INITIAL_DATA));
+        saveDataset();
+        refreshAll();
+    }
+
+    function addNewEntry() {
+        const sector = document.getElementById('newSector').value.trim();
+        const avgRank = parseFloat(document.getElementById('newAvgRank').value);
+        const momentum = parseInt(document.getElementById('newMomentum').value, 10);
+        const ils = parseFloat(document.getElementById('newIls').value);
+        const lps = parseInt(document.getElementById('newLps').value, 10);
+        const sras = parseInt(document.getElementById('NewSras').value, 10);
+
+        if (!sector || isNaN(avgRank) || isNaN(momentum) || isNaN(ils) || isNaN(lps) || isNaN(sras)) {
+            alert("Please fill all fields with valid numbers.");
+            return;
+        }
+
+        const flowText = generateFlowText(momentum);
+        const newEntry = { sector, avgRank, momentum, ils, lps, sras, flowText };
+        sectorDataset.push(newEntry);
+        saveDataset();
+        refreshAll();
+
+        // Clear form
+        document.getElementById('newSector').value = '';
+        document.getElementById('newAvgRank').value = '';
+        document.getElementById('newMomentum').value = '';
+        document.getElementById('newIls').value = '';
+        document.getElementById('newLps').value = '';
+        document.getElementById('NewSras').value = '';
+    }
+
+    // Chart & table rendering
+    let outflowChart, inflowChart;
+    let currentSort = { col: 'sector', dir: 'asc' };
+
+    function getThemeColors() {
+        const isDark = document.body.classList.contains('dark');
+        return {
+            inflowBar: isDark ? '#facc15' : '#2d6a4f',
+            outflowBar: isDark ? '#ff8c42' : '#1e6091',
+            textColor: isDark ? '#fef9c3' : '#1a3f2c',
+            gridColor: isDark ? 'rgba(250,204,21,0.2)' : '#2c7a4d40'
+        };
+    }
+
+    function renderFlowCharts() {
+        const inflowSectors = sectorDataset.filter(s => s.momentum > 0).sort((a,b) => b.momentum - a.momentum);
+        const outflowSectors = sectorDataset.filter(s => s.momentum < 0).sort((a,b) => a.momentum - b.momentum);
+        const colors = getThemeColors();
+        if (outflowChart) outflowChart.destroy();
+        if (inflowChart) inflowChart.destroy();
+
+        const outflowLabels = outflowSectors.map(s => s.sector);
+        const outflowData = outflowSectors.map(s => Math.abs(s.momentum));
+        outflowChart = new Chart(document.getElementById('outflowChart'), {
+            type: 'bar',
+            data: { labels: outflowLabels, datasets: [{ label: 'Outflow magnitude (|momentum|)', data: outflowData, backgroundColor: colors.outflowBar, borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: colors.textColor } } }, scales: { y: { grid: { color: colors.gridColor }, ticks: { color: colors.textColor } }, x: { ticks: { color: colors.textColor, rotate: 35, autoSkip: true } } } }
+        });
+
+        const inflowLabels = inflowSectors.map(s => s.sector);
+        const inflowData = inflowSectors.map(s => s.momentum);
+        inflowChart = new Chart(document.getElementById('inflowChart'), {
+            type: 'bar',
+            data: { labels: inflowLabels, datasets: [{ label: 'Inflow magnitude (momentum gain)', data: inflowData, backgroundColor: colors.inflowBar, borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: colors.textColor } } }, scales: { y: { grid: { color: colors.gridColor }, ticks: { color: colors.textColor } }, x: { ticks: { color: colors.textColor, rotate: 35, autoSkip: true } } } }
+        });
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('tableBody');
+        const sorted = [...sectorDataset].sort((a,b) => {
+            let valA = a[currentSort.col];
+            let valB = b[currentSort.col];
+            if (currentSort.col === 'sector') { valA = valA.toLowerCase(); valB = valB.toLowerCase(); }
+            if (typeof valA === 'number') {
+                if (currentSort.dir === 'asc') return valA - valB;
+                else return valB - valA;
+            } else {
+                if (currentSort.dir === 'asc') return valA < valB ? -1 : 1;
+                else return valA > valB ? -1 : 1;
+            }
+        });
+        tbody.innerHTML = '';
+        sorted.forEach(s => {
+            let flowClass = '';
+            if (s.momentum > 0) flowClass = 'inflow-badge';
+            else if (s.momentum < 0) flowClass = 'outflow-badge';
+            else flowClass = 'neutral-badge';
+            const row = `<tr>
+                <td>${s.sector}</td>
+                <td>${s.avgRank}</td>
+                <td>${s.momentum}</td>
+                <td>${s.ils.toFixed(1)}</td>
+                <td>${s.lps}</td>
+                <td>${s.sras}</td>
+                <td><span class="badge ${flowClass}">${s.flowText}</span></td>
+            </tr>`;
+            tbody.insertAdjacentHTML('beforeend', row);
+        });
+    }
+
+    function initTableSorting() {
+        const headers = document.querySelectorAll('#tableHead th');
+        headers.forEach(th => {
+            th.removeEventListener('click', headerClickHandler);
+            th.addEventListener('click', headerClickHandler);
+        });
+    }
+
+    function headerClickHandler() {
+        const col = this.getAttribute('data-col');
+        if (currentSort.col === col) {
+            currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc';
+        } else {
+            currentSort.col = col;
+            currentSort.dir = 'asc';
+        }
+        renderTable();
+    }
+
+    function refreshAll() {
+        renderFlowCharts();
+        renderTable();
+    }
+
+    // Theme toggle
+    function applyTheme() {
+        refreshAll();
+    }
+
+    // initialization
+    loadDataset();
+    initTableSorting();
+    refreshAll();
+
+    // Event listeners
+    document.getElementById('addDataBtn').addEventListener('click', addNewEntry);
+    document.getElementById('resetDataBtn').addEventListener('click', resetToInitial);
+    document.getElementById('darkThemeBtn').addEventListener('click', () => {
+        document.body.classList.remove('light');
+        document.body.classList.add('dark');
+        document.getElementById('darkThemeBtn').classList.add('active');
+        document.getElementById('lightThemeBtn').classList.remove('active');
+        applyTheme();
+    });
+    document.getElementById('lightThemeBtn').addEventListener('click', () => {
+        document.body.classList.remove('dark');
+        document.body.classList.add('light');
+        document.getElementById('lightThemeBtn').classList.add('active');
+        document.getElementById('darkThemeBtn').classList.remove('active');
+        applyTheme();
+    });
+
+    // re-attach sorting after table re-render (mutation observer not needed, but sorting handler remains)
+    const observer = new MutationObserver(() => initTableSorting());
+    observer.observe(document.getElementById('tableBody'), { childList: true, subtree: false });
+</script>
+</body>
+</html>
